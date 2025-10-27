@@ -8,6 +8,7 @@ import Missing from './components/Missing';
 import Map from './components/Map';
 import Setting from './components/Setting';
 import Volunteer from './components/Volunteer';
+import Barter from './components/Barter';
 
 function App() {
   return (
@@ -19,9 +20,10 @@ function App() {
           <Route path="/community" element={<Community />} />
           <Route path="/donation" element={<Donation />} />
           <Route path="/map" element={<Map />} />
+          <Route path="/barter" element={<Barter />} />
           <Route path="/volunteer" element={<Volunteer />} />
           <Route path="/setting" element={<Setting />} />
-          <Route path="missing" element={<Missing />} />
+          <Route path="/missing" element={<Missing />} />
         </Routes>
       </div>
     </Router>

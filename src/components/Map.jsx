@@ -1,331 +1,280 @@
-// components/Map.jsx
-import React, { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
-import L from 'leaflet';
+// components/Barter.jsx
+import React, { useState } from 'react';
 import Navbar from './navbar';
 import Footer from './Footer';
-import 'leaflet/dist/leaflet.css';
-import './Style/Map.css';
+import './Style/Barter.css';
 
-// Fix for default markers
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.7.1/dist/images/marker-shadow.png',
-});
+function Barter() {
+  const [activeTab, setActiveTab] = useState('browse');
+  const [selectedCategory, setSelectedCategory] = useState('all');
 
-// Custom icons with emojis
-const createCustomIcon = (color, emoji) => L.divIcon({
-  html: `<div style="
-    background-color: ${color}; 
-    width: 35px; 
-    height: 35px; 
-    border-radius: 50%; 
-    border: 3px solid white; 
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-    display: flex; 
-    align-items: center; 
-    justify-content: center;
-    font-size: 14px;
-    font-weight: bold;
-  ">${emoji}</div>`,
-  className: 'custom-marker',
-  iconSize: [35, 35],
-  iconAnchor: [17, 17],
-});
-
-const locationIcons = {
-  hospital: createCustomIcon('#dc3545', '🏥'),
-  bank: createCustomIcon('#28a745', '🏦'),
-  bus_station: createCustomIcon('#007bff', '🚌'),
-  railway_station: createCustomIcon('#6f42c1', '🚆'),
-  user: createCustomIcon('#ff6b35', '📍')
-};
-
-function LocationUpdater({ center }) {
-  const map = useMap();
-  
-  useEffect(() => {
-    if (center) {
-      map.setView(center, 15);
+  // Sample barter items data
+  const barterItems = [
+    {
+      id: 1,
+      title: "Vintage Camera",
+      description: "Like new vintage camera from 1980s. Works perfectly.",
+      category: "electronics",
+      image: "https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=400",
+      owner: "John D.",
+      location: "New York, NY",
+      lookingFor: ["laptop", "guitar", "bicycle"]
+    },
+    {
+      id: 2,
+      title: "Handmade Wooden Chair",
+      description: "Beautiful handmade wooden chair, perfect for reading nook.",
+      category: "furniture",
+      image: "https://images.unsplash.com/photo-1586023492125-27b2c045efd7?w=400",
+      owner: "Sarah M.",
+      location: "Brooklyn, NY",
+      lookingFor: ["books", "plant", "art supplies"]
+    },
+    {
+      id: 3,
+      title: "Professional Guitar",
+      description: "Acoustic guitar in excellent condition. Barely used.",
+      category: "instruments",
+      image: "https://images.unsplash.com/photo-1564186763535-ebb21ef5277f?w=400",
+      owner: "Mike R.",
+      location: "Queens, NY",
+      lookingFor: ["camera", "tablet", "bike"]
+    },
+    {
+      id: 4,
+      title: "Designer Handbag",
+      description: "Genuine leather handbag, used but well maintained.",
+      category: "fashion",
+      image: "https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=400",
+      owner: "Emma L.",
+      location: "Manhattan, NY",
+      lookingFor: ["jewelry", "watch", "shoes"]
+    },
+    {
+      id: 5,
+      title: "Complete Tool Set",
+      description: "Professional tool set with 150+ pieces. Great condition.",
+      category: "tools",
+      image: "https://images.unsplash.com/photo-1572981779307-38f8b0456222?w=400",
+      owner: "David K.",
+      location: "Bronx, NY",
+      lookingFor: ["gardening tools", "cookware", "electronics"]
+    },
+    {
+      id: 6,
+      title: "Antique Books Collection",
+      description: "Collection of 20 antique books from early 1900s.",
+      category: "books",
+      image: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400",
+      owner: "Prof. Wilson",
+      location: "Staten Island, NY",
+      lookingFor: ["vintage items", "art", "musical instruments"]
     }
-  }, [center, map]);
-
-  return null;
-}
-
-function Map() {
-  const [userLocation, setUserLocation] = useState([40.7128, -74.0060]);
-  const [nearbyPlaces, setNearbyPlaces] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingPlaces, setIsLoadingPlaces] = useState(false);
-
-  // Fetch real nearby places using Overpass API
-  const fetchNearbyPlaces = async (lat, lng) => {
-    setIsLoadingPlaces(true);
-    try {
-      const radius = 2000; // 2km radius
-      
-      // Overpass API query to get hospitals, banks, bus stations, railway stations
-      const overpassQuery = `
-        [out:json][timeout:25];
-        (
-          node["amenity"="hospital"](around:${radius},${lat},${lng});
-          node["amenity"="bank"](around:${radius},${lat},${lng});
-          node["amenity"="bus_station"](around:${radius},${lat},${lng});
-          node["railway"="station"](around:${radius},${lat},${lng});
-          way["amenity"="hospital"](around:${radius},${lat},${lng});
-          way["amenity"="bank"](around:${radius},${lat},${lng});
-          way["amenity"="bus_station"](around:${radius},${lat},${lng});
-          way["railway"="station"](around:${radius},${lat},${lng});
-        );
-        out center;
-      `;
-
-      const response = await fetch('https://overpass-api.de/api/interpreter', {
-        method: 'POST',
-        body: 'data=' + encodeURIComponent(overpassQuery)
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        processOverpassData(data.elements);
-      } else {
-        throw new Error('Failed to fetch places');
-      }
-    } catch (error) {
-      console.error('Error fetching places:', error);
-      // Fallback to sample data
-      generateSamplePlaces(lat, lng);
-    } finally {
-      setIsLoadingPlaces(false);
-    }
-  };
-
-  // Process Overpass API data
-  const processOverpassData = (elements) => {
-    const places = elements.map(element => {
-      // Determine place type
-      let type = 'unknown';
-      if (element.tags?.amenity === 'hospital') type = 'hospital';
-      else if (element.tags?.amenity === 'bank') type = 'bank';
-      else if (element.tags?.amenity === 'bus_station') type = 'bus_station';
-      else if (element.tags?.railway === 'station') type = 'railway_station';
-
-      // Get coordinates
-      let lat, lng;
-      if (element.type === 'node') {
-        lat = element.lat;
-        lng = element.lon;
-      } else if (element.type === 'way' && element.center) {
-        lat = element.center.lat;
-        lng = element.center.lon;
-      } else {
-        return null;
-      }
-
-      return {
-        id: element.id,
-        name: element.tags?.name || `Unnamed ${type.replace('_', ' ')}`,
-        type: type,
-        position: [lat, lng],
-        address: element.tags?.['addr:street'] || 'Address not available',
-        phone: element.tags?.phone || 'Phone not available'
-      };
-    }).filter(place => place !== null && place.type !== 'unknown');
-
-    setNearbyPlaces(places);
-  };
-
-  // Fallback sample data generator
-  const generateSamplePlaces = (lat, lng) => {
-    const samplePlaces = [
-      // Hospitals
-      { id: 1, name: "General Hospital", type: "hospital", position: [lat + 0.005, lng + 0.005], address: "123 Medical Drive", phone: "(555) 123-4567" },
-      { id: 2, name: "Community Medical Center", type: "hospital", position: [lat + 0.003, lng - 0.004], address: "456 Health Avenue", phone: "(555) 123-4568" },
-      
-      // Banks
-      { id: 3, name: "City National Bank", type: "bank", position: [lat - 0.004, lng + 0.003], address: "789 Finance Street", phone: "(555) 123-4569" },
-      { id: 4, name: "Community Credit Union", type: "bank", position: [lat - 0.002, lng - 0.005], address: "321 Money Lane", phone: "(555) 123-4570" },
-      
-      // Bus Stations
-      { id: 5, name: "Central Bus Terminal", type: "bus_station", position: [lat + 0.006, lng - 0.002], address: "654 Transit Road", phone: "(555) 123-4571" },
-      { id: 6, name: "Downtown Bus Depot", type: "bus_station", position: [lat - 0.005, lng + 0.006], address: "987 Travel Avenue", phone: "(555) 123-4572" },
-      
-      // Railway Stations
-      { id: 7, name: "Central Railway Station", type: "railway_station", position: [lat + 0.007, lng + 0.001], address: "147 Train Street", phone: "(555) 123-4573" },
-      { id: 8, name: "Metro Rail Depot", type: "railway_station", position: [lat - 0.006, lng - 0.003], address: "258 Railroad Avenue", phone: "(555) 123-4574" }
-    ];
-
-    setNearbyPlaces(samplePlaces);
-  };
-
-  useEffect(() => {
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          const userPos = [position.coords.latitude, position.coords.longitude];
-          setUserLocation(userPos);
-          setIsLoading(false);
-          fetchNearbyPlaces(userPos[0], userPos[1]);
-        },
-        (error) => {
-          console.log("Using default location");
-          setIsLoading(false);
-          fetchNearbyPlaces(userLocation[0], userLocation[1]);
-        }
-      );
-    } else {
-      setIsLoading(false);
-      fetchNearbyPlaces(userLocation[0], userLocation[1]);
-    }
-  }, []);
-
-  const categories = [
-    { id: 'hospital', name: 'Hospitals', color: '#dc3545', emoji: '🏥' },
-    { id: 'bank', name: 'Banks', color: '#28a745', emoji: '🏦' },
-    { id: 'bus_station', name: 'Bus Stations', color: '#007bff', emoji: '🚌' },
-    { id: 'railway_station', name: 'Railway Stations', color: '#6f42c1', emoji: '🚆' }
   ];
 
-  const getPlacesByType = (type) => {
-    return nearbyPlaces.filter(place => place.type === type);
-  };
+  const categories = [
+    { id: 'all', name: 'All Items', icon: '📦' },
+    { id: 'electronics', name: 'Electronics', icon: '📱' },
+    { id: 'furniture', name: 'Furniture', icon: '🪑' },
+    { id: 'instruments', name: 'Instruments', icon: '🎸' },
+    { id: 'fashion', name: 'Fashion', icon: '👕' },
+    { id: 'tools', name: 'Tools', icon: '🛠️' },
+    { id: 'books', name: 'Books', icon: '📚' }
+  ];
 
-  if (isLoading) {
-    return (
-      <>
-        <Navbar />
-        <div className="map-loading">
-          <div className="loading-content">
-            <h2>📍 Finding Your Location...</h2>
-            <p>Please allow location access to see nearby places</p>
-            <div className="spinner"></div>
-          </div>
-        </div>
-        <Footer />
-      </>
-    );
-  }
+  const filteredItems = selectedCategory === 'all' 
+    ? barterItems 
+    : barterItems.filter(item => item.category === selectedCategory);
 
   return (
     <>
       <Navbar />
-      <div className="map-page">
+      <div className="barter-page">
         {/* Sidebar */}
-        <div className="map-sidebar">
+        <div className="barter-sidebar">
           <div className="sidebar-header">
-            <h2>📍 Nearby Places</h2>
-            <p>Found {nearbyPlaces.length} places near you</p>
-            
-            {isLoadingPlaces && (
-              <div className="loading-places">
-                <div className="small-spinner"></div>
-                Loading nearby places...
-              </div>
-            )}
+            <h2>🔄 Barter System</h2>
+            <p>Trade items without money</p>
           </div>
 
-          {/* Category Summary */}
-          <div className="category-summary">
-            {categories.map(category => {
-              const count = getPlacesByType(category.id).length;
-              return (
-                <div key={category.id} className="category-badge" style={{ borderColor: category.color }}>
-                  <span className="category-emoji">{category.emoji}</span>
+          {/* Navigation Tabs */}
+          <div className="barter-tabs">
+            <button 
+              className={`tab-button ${activeTab === 'browse' ? 'active' : ''}`}
+              onClick={() => setActiveTab('browse')}
+            >
+              📋 Browse Items
+            </button>
+            <button 
+              className={`tab-button ${activeTab === 'add' ? 'active' : ''}`}
+              onClick={() => setActiveTab('add')}
+            >
+              ➕ Add Item
+            </button>
+            <button 
+              className={`tab-button ${activeTab === 'my' ? 'active' : ''}`}
+              onClick={() => setActiveTab('my')}
+            >
+              👤 My Items
+            </button>
+          </div>
+
+          {/* Categories */}
+          <div className="categories-section">
+            <h3>Categories</h3>
+            <div className="categories-list">
+              {categories.map(category => (
+                <button
+                  key={category.id}
+                  className={`category-button ${selectedCategory === category.id ? 'active' : ''}`}
+                  onClick={() => setSelectedCategory(category.id)}
+                >
+                  <span className="category-icon">{category.icon}</span>
                   <span className="category-name">{category.name}</span>
-                  <span className="category-count">{count}</span>
-                </div>
-              );
-            })}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Places List */}
-          <div className="locations-list">
-            <div className="locations-container">
-              {/* User Location */}
-              <div className="location-card user-location">
-                <div className="location-type-indicator" style={{ backgroundColor: '#ff6b35' }}></div>
-                <div className="location-info">
-                  <h4>📍 Your Location</h4>
-                  <p className="location-address">You are here</p>
-                  <p className="location-coords">
-                    {userLocation[0].toFixed(4)}, {userLocation[1].toFixed(4)}
-                  </p>
-                </div>
-              </div>
-
-              {/* Nearby Places */}
-              {nearbyPlaces.map(place => (
-                <div key={place.id} className="location-card">
-                  <div 
-                    className="location-type-indicator"
-                    style={{ backgroundColor: categories.find(cat => cat.id === place.type)?.color }}
-                  ></div>
-                  <div className="location-info">
-                    <h4>
-                      {categories.find(cat => cat.id === place.type)?.emoji} 
-                      {place.name}
-                    </h4>
-                    <p className="location-type">
-                      {categories.find(cat => cat.id === place.type)?.name}
-                    </p>
-                    <p className="location-address">{place.address}</p>
-                    {place.phone !== 'Phone not available' && (
-                      <p className="location-phone">{place.phone}</p>
-                    )}
-                  </div>
-                </div>
-              ))}
+          {/* Stats */}
+          <div className="barter-stats">
+            <div className="stat-card">
+              <div className="stat-number">{barterItems.length}</div>
+              <div className="stat-label">Items Available</div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-number">24</div>
+              <div className="stat-label">Successful Trades</div>
             </div>
           </div>
         </div>
 
-        {/* Map */}
-        <div className="map-container">
-          <MapContainer
-            center={userLocation}
-            zoom={15}
-            style={{ height: '100%', width: '100%' }}
-          >
-            <LocationUpdater center={userLocation} />
-            <TileLayer
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            />
-            
-            {/* User Location Marker */}
-            <Marker position={userLocation} icon={locationIcons.user}>
-              <Popup>
-                <strong>You are here!</strong><br />
-                This is your current location
-              </Popup>
-            </Marker>
+        {/* Main Content */}
+        <div className="barter-main">
+          {activeTab === 'browse' && (
+            <div className="browse-section">
+              <div className="section-header">
+                <h2>Available Items for Trade</h2>
+                <p>Found {filteredItems.length} items in {categories.find(cat => cat.id === selectedCategory)?.name}</p>
+              </div>
 
-            {/* Nearby Places Markers */}
-            {nearbyPlaces.map(place => (
-              <Marker
-                key={place.id}
-                position={place.position}
-                icon={locationIcons[place.type]}
-              >
-                <Popup>
-                  <div className="popup-content">
-                    <h3>
-                      {categories.find(cat => cat.id === place.type)?.emoji}
-                      {place.name}
-                    </h3>
-                    <p><strong>Type:</strong> {categories.find(cat => cat.id === place.type)?.name}</p>
-                    <p><strong>Address:</strong> {place.address}</p>
-                    {place.phone !== 'Phone not available' && (
-                      <p><strong>Phone:</strong> {place.phone}</p>
-                    )}
+              <div className="items-grid">
+                {filteredItems.map(item => (
+                  <div key={item.id} className="item-card">
+                    <div className="item-image">
+                      <img src={item.image} alt={item.title} />
+                      <div className="item-category">{item.category}</div>
+                    </div>
+                    <div className="item-content">
+                      <h3>{item.title}</h3>
+                      <p className="item-description">{item.description}</p>
+                      
+                      <div className="item-meta">
+                        <div className="item-owner">
+                          <span className="owner-avatar">👤</span>
+                          <span>{item.owner}</span>
+                        </div>
+                        <div className="item-location">
+                          <span className="location-icon">📍</span>
+                          <span>{item.location}</span>
+                        </div>
+                      </div>
+
+                      <div className="looking-for">
+                        <strong>Looking for:</strong>
+                        <div className="trade-tags">
+                          {item.lookingFor.map((item, index) => (
+                            <span key={index} className="trade-tag">{item}</span>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="item-actions">
+                        <button className="trade-button">🔄 Propose Trade</button>
+                        <button className="message-button">💬 Message</button>
+                      </div>
+                    </div>
                   </div>
-                </Popup>
-              </Marker>
-            ))}
-          </MapContainer>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'add' && (
+            <div className="add-item-section">
+              <div className="section-header">
+                <h2>Add Item for Trade</h2>
+                <p>List your item and specify what you're looking for</p>
+              </div>
+
+              <div className="add-item-form">
+                <div className="form-group">
+                  <label>Item Title</label>
+                  <input type="text" placeholder="e.g., Vintage Camera" />
+                </div>
+
+                <div className="form-group">
+                  <label>Description</label>
+                  <textarea placeholder="Describe your item in detail..." rows="4"></textarea>
+                </div>
+
+                <div className="form-group">
+                  <label>Category</label>
+                  <select>
+                    <option value="">Select a category</option>
+                    {categories.filter(cat => cat.id !== 'all').map(category => (
+                      <option key={category.id} value={category.id}>
+                        {category.icon} {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label>Item Image URL</label>
+                  <input type="url" placeholder="https://example.com/image.jpg" />
+                </div>
+
+                <div className="form-group">
+                  <label>What are you looking for?</label>
+                  <div className="tags-input">
+                    <input type="text" placeholder="Add items you want to trade for..." />
+                    <small>Separate multiple items with commas</small>
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <label>Your Location</label>
+                  <input type="text" placeholder="City, State" />
+                </div>
+
+                <button className="submit-button">➕ List Item for Trade</button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'my' && (
+            <div className="my-items-section">
+              <div className="section-header">
+                <h2>My Items</h2>
+                <p>Manage your listed items and trade requests</p>
+              </div>
+
+              <div className="my-items-list">
+                <div className="empty-state">
+                  <div className="empty-icon">📦</div>
+                  <h3>No Items Listed Yet</h3>
+                  <p>You haven't listed any items for trade. Start by adding your first item!</p>
+                  <button 
+                    className="add-first-item-button"
+                    onClick={() => setActiveTab('add')}
+                  >
+                    ➕ Add Your First Item
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
       <Footer />
@@ -333,4 +282,4 @@ function Map() {
   );
 }
 
-export default Map;
+export default Barter;
